@@ -21,7 +21,8 @@ export default function Home() {
   const handleDetect = (letter: string) => {
     const now = Date.now();
     // Debounce inputs (prevent spamming the same letter too fast)
-    if (now - lastDetectedTime > 1500) {
+    // Reduced to 800ms for better responsiveness
+    if (now - lastDetectedTime > 800) {
       setTranslation(prev => prev + letter);
       setLastDetectedTime(now);
     }

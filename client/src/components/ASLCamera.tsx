@@ -76,16 +76,16 @@ export function ASLCamera({ onDetect, isScanning }: ASLCameraProps) {
             const gesture = await gestureEstimator.estimate(hand[0].landmarks, 7.5);
 
             if (gesture.gestures && gesture.gestures.length > 0) {
-               // Find gesture with highest confidence
+               // Find gesture with highest score
                const bestGesture = gesture.gestures.reduce((prev: any, current: any) => {
-                 return (prev.confidence > current.confidence) ? prev : current;
+                 return (prev.score > current.score) ? prev : current;
                });
                
                // Log for debugging
-               console.log("Best match:", bestGesture.name, bestGesture.confidence);
+               console.log("Best match:", bestGesture.name, bestGesture.score);
 
-               // Lowered threshold to 7 from 9
-               if (bestGesture.confidence > 7) {
+               // Threshold for score (usually around 8-10 for good matches)
+               if (bestGesture.score > 8) {
                  setDetectedGesture(bestGesture.name);
                  onDetect(bestGesture.name);
                }
