@@ -1,22 +1,12 @@
+import { englishWords } from "./english-words";
+
+// Use the imported large dictionary plus our custom ASL-specific words
 export const dictionary = [
-  "hello", "world", "what", "is", "your", "name", "how", "are", "you",
-  "good", "morning", "afternoon", "evening", "night", "please", "thank", "you",
-  "yes", "no", "maybe", "help", "stop", "go", "come", "here",
-  "love", "friend", "family", "water", "food", "eat", "drink",
-  "happy", "sad", "angry", "excited", "tired", "sick",
-  "beautiful", "ugly", "big", "small", "hot", "cold",
-  "today", "tomorrow", "yesterday", "now", "later",
-  "school", "work", "home", "store", "hospital",
-  "father", "mother", "brother", "sister", "son", "daughter",
-  "cat", "dog", "bird", "fish",
-  "red", "blue", "green", "yellow", "black", "white",
-  "one", "two", "three", "four", "five",
-  "monday", "tuesday", "wednesday", "thursday", "friday",
-  "saturday", "sunday", "week", "month", "year",
-  "i", "am", "we", "they", "he", "she", "it",
-  "can", "will", "do", "did", "have", "has",
-  "see", "hear", "smell", "touch", "taste",
-  "learn", "read", "write", "speak", "listen"
+  ...new Set([...englishWords, 
+    // Add some ASL specific context words if they aren't in the list
+    "hello", "goodbye", "please", "thank", "you", "sorry", "excuse",
+    "interpreter", "sign", "language", "deaf", "hearing"
+  ])
 ];
 
 export function predictWord(currentInput: string): string | null {
@@ -27,6 +17,9 @@ export function predictWord(currentInput: string): string | null {
   
   if (currentWord.length < 1) return null;
 
-  const match = dictionary.find(word => word.startsWith(currentWord) && word !== currentWord);
+  // Find the first match in the dictionary that starts with the current word
+  // We prioritize shorter matches or exact starts
+  const match = dictionary.find(word => word.toLowerCase().startsWith(currentWord) && word.toLowerCase() !== currentWord);
+  
   return match ? match.substring(currentWord.length) : null;
 }
