@@ -6,17 +6,18 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 
 interface TranslationLogProps {
   text: string;
+  suggestion: string | null;
   onClear: () => void;
 }
 
-export function TranslationLog({ text, onClear }: TranslationLogProps) {
+export function TranslationLog({ text, suggestion, onClear }: TranslationLogProps) {
   const scrollRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (scrollRef.current) {
       scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
     }
-  }, [text]);
+  }, [text, suggestion]);
 
   const handleCopy = () => {
     navigator.clipboard.writeText(text);
@@ -64,6 +65,15 @@ export function TranslationLog({ text, onClear }: TranslationLogProps) {
                {char === " " ? "\u00A0" : char}
              </motion.span>
           ))}
+
+          {/* Word Prediction Ghost Text */}
+          {suggestion && (
+            <span className="inline-block text-muted-foreground/40 text-lg md:text-xl font-bold ml-0.5">
+              {suggestion}
+              <span className="text-[10px] ml-1 align-super opacity-70">[SPACE]</span>
+            </span>
+          )}
+
           <motion.span
             animate={{ opacity: [0, 1, 0] }}
             transition={{ duration: 0.8, repeat: Infinity }}

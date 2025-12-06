@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { motion } from "framer-motion";
 import { Scan, Settings, Info, Play, Pause, Hand, Keyboard } from "lucide-react";
 import { ASLCamera } from "@/components/ASLCamera";
@@ -11,25 +11,58 @@ import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import logo from "@assets/generated_images/futuristic_glowing_wireframe_hand_logo.png";
+import { predictWord } from "@/lib/predict";
 
 export default function Home() {
   const [isScanning, setIsScanning] = useState(false);
   const [translation, setTranslation] = useState("");
   const [autoSpeak, setAutoSpeak] = useState(false);
   const [lastDetectedTime, setLastDetectedTime] = useState(0);
+  const [suggestion, setSuggestion] = useState<string | null>(null);
+
+  // Update suggestion whenever translation changes
+  useEffect(() => {
+    const nextWord = predictWord(translation);
+    setSuggestion(nextWord);
+  }, [translation]);
 
   const handleDetect = (letter: string) => {
     const now = Date.now();
     // Debounce inputs (prevent spamming the same letter too fast)
     // Increased to 1500ms to give more time between letters
     if (now - lastDetectedTime > 1500) {
-      setTranslation(prev => prev + letter);
+      if (letter === "Space") {
+         // If space is detected and we have a suggestion, accept it first
+         if (suggestion) {
+           setTranslation(prev => prev + suggestion + " ");
+           setSuggestion(null);
+         } else {
+           setTranslation(prev => prev + " ");
+         }
+      } else {
+        setTranslation(prev => prev + letter);
+      }
       setLastDetectedTime(now);
     }
   };
 
+  // Listen for Spacebar to accept suggestion
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.code === "Space" && suggestion) {
+        e.preventDefault();
+        setTranslation(prev => prev + suggestion + " ");
+        setSuggestion(null);
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [suggestion]);
+
   const handleClear = () => {
     setTranslation("");
+    setSuggestion(null);
   };
 
   return (
@@ -142,7 +175,11 @@ export default function Home() {
           </div>
 
           <div className="flex-1 min-h-[300px]">
-            <TranslationLog text={translation} onClear={handleClear} />
+            <TranslationLog 
+              text={translation} 
+              suggestion={suggestion}
+              onClear={handleClear} 
+            />
           </div>
 
           <Card className="p-4 bg-card/50 backdrop-blur border-border/50">
