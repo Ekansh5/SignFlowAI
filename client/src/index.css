@@ -91,4 +91,9 @@
     pointer-events: none;
     z-index: 10;
   }
+  
+  @keyframes cooldown {
+    from { width: 0%; }
+    to { width: 100%; }
+  }
 }

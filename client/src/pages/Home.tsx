@@ -151,6 +151,18 @@ export default function Home() {
               onDetect={handleDetect} 
               isScanning={isScanning}
             />
+            {/* Cooldown Indicator */}
+            {isScanning && (
+              <div className="absolute bottom-0 left-0 w-full h-1 bg-primary/20">
+                <div 
+                  key={lastDetectedTime}
+                  className="h-full bg-primary origin-left"
+                  style={{
+                    animation: lastDetectedTime ? "cooldown 1s linear forwards" : "none"
+                  }}
+                />
+              </div>
+            )}
           </div>
 
           <div className="grid grid-cols-2 gap-4">
