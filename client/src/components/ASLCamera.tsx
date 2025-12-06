@@ -20,6 +20,14 @@ export function ASLCamera({ onDetect, isScanning }: ASLCameraProps) {
   const [model, setModel] = useState<handpose.HandPose | null>(null);
   const [detectedGesture, setDetectedGesture] = useState<string | null>(null);
 
+  // Dwell Timer Refs
+  const lastGestureRef = useRef<string | null>(null);
+  const holdStartRef = useRef<number>(0);
+  const [holdProgress, setHoldProgress] = useState(0);
+  
+  // Configuration
+  const HOLD_DURATION = 1200; // ms to hold before confirming
+
   // Load Handpose Model
   useEffect(() => {
     const loadModel = async () => {
@@ -82,13 +90,44 @@ export function ASLCamera({ onDetect, isScanning }: ASLCameraProps) {
                });
                
                // Log for debugging
-               console.log("Best match:", bestGesture.name, bestGesture.score);
+               // console.log("Best match:", bestGesture.name, bestGesture.score);
 
-               // Threshold for score (usually around 8-10 for good matches)
+               // Threshold for score
                if (bestGesture.score > 8) {
-                 setDetectedGesture(bestGesture.name);
-                 onDetect(bestGesture.name);
+                 const currentName = bestGesture.name;
+                 setDetectedGesture(currentName);
+
+                 // Dwell Logic
+                 if (currentName === lastGestureRef.current) {
+                   const elapsed = Date.now() - holdStartRef.current;
+                   const progress = Math.min((elapsed / HOLD_DURATION) * 100, 100);
+                   setHoldProgress(progress);
+
+                   if (elapsed > HOLD_DURATION) {
+                     onDetect(currentName);
+                     // Reset to prevent rapid fire of same letter (require release or wait)
+                     // For now, just reset timer so it fires again if held (handled by debounce in parent)
+                     // Or we can force a "release" logic.
+                     // Let's just reset timer to allow re-triggering slowly
+                     holdStartRef.current = Date.now(); 
+                     setHoldProgress(0);
+                   }
+                 } else {
+                   // New gesture detected
+                   lastGestureRef.current = currentName;
+                   holdStartRef.current = Date.now();
+                   setHoldProgress(0);
+                 }
+               } else {
+                 // Low confidence
+                 setDetectedGesture(null);
+                 setHoldProgress(0);
+                 lastGestureRef.current = null;
                }
+            } else {
+               setDetectedGesture(null);
+               setHoldProgress(0);
+               lastGestureRef.current = null;
             }
           }
         } else if (canvasRef.current) {
@@ -96,6 +135,8 @@ export function ASLCamera({ onDetect, isScanning }: ASLCameraProps) {
            const ctx = canvasRef.current.getContext("2d");
            ctx?.clearRect(0, 0, videoWidth, videoHeight);
            setDetectedGesture(null);
+           setHoldProgress(0);
+           lastGestureRef.current = null;
         }
       }
       animationFrameId = requestAnimationFrame(detect);
@@ -109,6 +150,8 @@ export function ASLCamera({ onDetect, isScanning }: ASLCameraProps) {
          const ctx = canvasRef.current.getContext("2d");
          ctx?.clearRect(0, 0, canvasRef.current.width, canvasRef.current.height);
        }
+       setHoldProgress(0);
+       lastGestureRef.current = null;
     }
 
     return () => {
@@ -218,13 +261,22 @@ export function ASLCamera({ onDetect, isScanning }: ASLCameraProps) {
           <div className="flex flex-col items-end space-y-1">
             <span className="text-xs font-mono text-primary/60">MODEL: HANDPOSE_V1</span>
              {detectedGesture && (
-               <motion.div 
-                 initial={{ scale: 0.8, opacity: 0 }}
-                 animate={{ scale: 1, opacity: 1 }}
-                 className="bg-primary text-primary-foreground px-2 py-1 rounded text-xs font-bold"
-               >
-                 DETECTED: {detectedGesture}
-               </motion.div>
+               <div className="flex flex-col items-end gap-1">
+                 <motion.div 
+                   initial={{ scale: 0.8, opacity: 0 }}
+                   animate={{ scale: 1, opacity: 1 }}
+                   className="bg-primary text-primary-foreground px-2 py-1 rounded text-xs font-bold"
+                 >
+                   DETECTED: {detectedGesture}
+                 </motion.div>
+                 {/* Dwell Indicator */}
+                 <div className="w-16 h-1 bg-primary/20 rounded overflow-hidden">
+                    <div 
+                      className="h-full bg-primary transition-all duration-100 ease-linear"
+                      style={{ width: `${holdProgress}%` }}
+                    />
+                 </div>
+               </div>
              )}
           </div>
         </div>
@@ -237,7 +289,22 @@ export function ASLCamera({ onDetect, isScanning }: ASLCameraProps) {
               animate={{ opacity: 0.3 }}
               exit={{ opacity: 0 }}
               className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-64 h-64 border border-dashed border-primary/50 rounded-full"
-            />
+            >
+               {/* Circular Progress for Dwell */}
+               {detectedGesture && holdProgress > 0 && (
+                 <svg className="absolute inset-0 w-full h-full -rotate-90" viewBox="0 0 100 100">
+                   <circle 
+                      cx="50" cy="50" r="48" 
+                      fill="none" 
+                      stroke="currentColor" 
+                      strokeWidth="1"
+                      className="text-primary transition-all duration-100"
+                      strokeDasharray="301.59" // 2 * PI * 48
+                      strokeDashoffset={301.59 - (301.59 * holdProgress) / 100}
+                   />
+                 </svg>
+               )}
+            </motion.div>
           )}
         </AnimatePresence>
 
