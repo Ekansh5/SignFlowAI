@@ -29,8 +29,8 @@ export default function Home() {
   const handleDetect = (letter: string) => {
     const now = Date.now();
     // Debounce inputs (prevent spamming the same letter too fast)
-    // Increased to 1500ms to give more time between letters
-    if (now - lastDetectedTime > 1500) {
+    // Set to 1000ms (1 second) per user request
+    if (now - lastDetectedTime > 1000) {
       if (letter === "Space") {
          // If space is detected and we have a suggestion, accept it first
          if (suggestion) {
