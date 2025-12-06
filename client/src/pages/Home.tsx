@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { motion } from "framer-motion";
-import { Scan, Settings, Info, Play, Pause, Hand } from "lucide-react";
+import { Scan, Settings, Info, Play, Pause, Hand, Keyboard } from "lucide-react";
 import { ASLCamera } from "@/components/ASLCamera";
 import { TranslationLog } from "@/components/TranslationLog";
 import { Button } from "@/components/ui/button";
@@ -8,19 +8,23 @@ import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 import { Card } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import logo from "@assets/generated_images/futuristic_glowing_wireframe_hand_logo.png";
 
 export default function Home() {
   const [isScanning, setIsScanning] = useState(false);
   const [translation, setTranslation] = useState("");
   const [autoSpeak, setAutoSpeak] = useState(false);
+  const [lastDetectedTime, setLastDetectedTime] = useState(0);
 
   const handleDetect = (letter: string) => {
-    setTranslation(prev => {
-      // Logic to prevent duplicate rapid inputs or handle spacing
-      if (prev.endsWith(letter) && letter !== " ") return prev;
-      return prev + letter;
-    });
+    const now = Date.now();
+    // Debounce inputs (prevent spamming the same letter too fast)
+    if (now - lastDetectedTime > 1500) {
+      setTranslation(prev => prev + letter);
+      setLastDetectedTime(now);
+    }
   };
 
   const handleClear = () => {
@@ -55,10 +59,27 @@ export default function Home() {
           </div>
 
           <div className="flex items-center space-x-4">
-            <Button variant="ghost" size="sm" className="hidden md:flex font-mono text-xs">
-              <Info className="w-4 h-4 mr-2" />
-              DOCS
-            </Button>
+            <Popover>
+              <PopoverTrigger asChild>
+                <Button variant="ghost" size="sm" className="hidden md:flex font-mono text-xs">
+                  <Info className="w-4 h-4 mr-2" />
+                  GESTURES
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent className="w-80 bg-card/95 backdrop-blur border-primary/20">
+                <div className="space-y-2">
+                  <h4 className="font-display font-bold text-primary">Supported Gestures</h4>
+                  <ul className="text-sm space-y-1 text-muted-foreground">
+                    <li className="flex justify-between"><span>👍 Thumbs Up</span> <span className="font-mono text-white">A</span></li>
+                    <li className="flex justify-between"><span>✌️ Victory</span> <span className="font-mono text-white">V</span></li>
+                    <li className="flex justify-between"><span>☝️ Index Up</span> <span className="font-mono text-white">D</span></li>
+                    <li className="flex justify-between"><span>✊ Fist</span> <span className="font-mono text-white">S</span></li>
+                    <li className="flex justify-between"><span>✋ Open Palm</span> <span className="font-mono text-white">Space</span></li>
+                  </ul>
+                </div>
+              </PopoverContent>
+            </Popover>
+
             <Button variant="outline" size="sm" className="border-primary/20 hover:border-primary/50 hover:bg-primary/10">
               <Settings className="w-4 h-4 mr-2" />
               CONFIG
@@ -101,11 +122,11 @@ export default function Home() {
           <div className="grid grid-cols-2 gap-4">
              <Card className="p-4 bg-card/40 border-primary/10 hover:border-primary/30 transition-colors">
                <div className="text-muted-foreground text-xs font-mono mb-1">GESTURE MODEL</div>
-               <div className="text-primary font-display text-xl">ASL-V4.2</div>
+               <div className="text-primary font-display text-xl">TENSORFLOW.JS</div>
              </Card>
              <Card className="p-4 bg-card/40 border-primary/10 hover:border-primary/30 transition-colors">
-               <div className="text-muted-foreground text-xs font-mono mb-1">FPS</div>
-               <div className="text-secondary font-display text-xl">60.0</div>
+               <div className="text-muted-foreground text-xs font-mono mb-1">TRACKING ENGINE</div>
+               <div className="text-secondary font-display text-xl">HANDPOSE</div>
              </Card>
           </div>
         </div>
@@ -132,10 +153,27 @@ export default function Home() {
                  <Switch checked={autoSpeak} onCheckedChange={setAutoSpeak} />
                </div>
                <Separator className="bg-border/50" />
-               <div className="flex items-center justify-between">
-                 <Label className="text-sm">High Contrast</Label>
-                 <Switch />
+               
+               {/* Manual Input Override */}
+               <div className="space-y-2">
+                  <Label className="text-xs font-mono text-muted-foreground">MANUAL_OVERRIDE</Label>
+                  <div className="flex space-x-2">
+                    <Input 
+                      placeholder="Type to inject..." 
+                      className="h-8 text-xs bg-background/50 font-mono border-primary/20"
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                          setTranslation(prev => prev + e.currentTarget.value);
+                          e.currentTarget.value = '';
+                        }
+                      }}
+                    />
+                    <Button size="sm" variant="outline" className="h-8 w-8 p-0">
+                       <Keyboard className="w-3 h-3" />
+                    </Button>
+                  </div>
                </div>
+
                <Separator className="bg-border/50" />
                
                <Button 
