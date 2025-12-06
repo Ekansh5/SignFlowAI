@@ -9,7 +9,7 @@ declare module 'fingerpose' {
     constructor(gestures: GestureDescription[]);
     estimate(landmarks: any[], minConfidence: number): Promise<{
       poseData: any;
-      gestures: Array<{ name: string; confidence: number }>;
+      gestures: Array<{ name: string; score: number; confidence: number }>;
     }>;
   }
 
